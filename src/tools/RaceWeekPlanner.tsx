@@ -1,21 +1,21 @@
 import { useState } from "react";
 
-// A sample week for a sub-90 half marathon: 4 runs, 2 lifts.
-// Edit the sessions here; scenarios below override individual days.
-type Day = "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN";
+// My real training week: three key runs and four lifts.
+// Scenarios override individual days to show how I adjust.
+type Day = "SUN" | "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT";
 interface Session {
   what: string;
-  detail: string;
+  kind: "Run" | "Lift" | "Rest" | "—";
 }
 
 const baseWeek: Record<Day, Session> = {
-  MON: { what: "Easy run", detail: "8 km" },
-  TUE: { what: "Lift: lower body", detail: "45 min" },
-  WED: { what: "Intervals", detail: "6 × 1 km" },
-  THU: { what: "Easy run + upper body", detail: "6 km" },
-  FRI: { what: "Rest", detail: "–" },
-  SAT: { what: "Long run, last 5 km at goal pace", detail: "18 km" },
-  SUN: { what: "Mobility", detail: "20 min" },
+  SUN: { what: "Long run", kind: "Run" },
+  MON: { what: "Upper body", kind: "Lift" },
+  TUE: { what: "Lower body", kind: "Lift" },
+  WED: { what: "Intervals", kind: "Run" },
+  THU: { what: "Upper body", kind: "Lift" },
+  FRI: { what: "Threshold run", kind: "Run" },
+  SAT: { what: "Lower body", kind: "Lift" },
 };
 
 interface Scenario {
@@ -30,26 +30,36 @@ const scenarios: Scenario[] = [
     id: "normal",
     label: "A normal week",
     changes: {},
-    why: "One quality session, one long run, easy kilometres between, and lifting placed so my legs are fresh for the two hard days.",
+    why: "Three key runs (long run, intervals, threshold) with a day between each, and four lifts that alternate upper and lower around them.",
   },
   {
     id: "late",
     label: "Work ran late on Wednesday",
     changes: {
-      WED: { what: "Easy run or rest", detail: "0–5 km" },
-      THU: { what: "Intervals (moved)", detail: "6 × 1 km" },
-      FRI: { what: "Lift: upper body (moved)", detail: "40 min" },
+      WED: { what: "Rest", kind: "Rest" },
+      THU: { what: "Intervals (moved) + upper body", kind: "Run" },
+      FRI: { what: "Easy run (threshold skipped)", kind: "Run" },
     },
-    why: "Quality moves a day; it never stacks. Intervals go to Thursday, and Thursday's lift slides to Friday so Saturday's long run still gets fresh legs.",
+    why: "Quality moves a day, but it never stacks. Intervals go to Thursday, so Friday's threshold becomes an easy run instead of two hard days back to back. Missing one quality session costs almost nothing.",
+  },
+  {
+    id: "legs",
+    label: "Legs are wrecked after Tuesday's lower day",
+    changes: {
+      WED: { what: "Upper body (moved from Thursday)", kind: "Lift" },
+      THU: { what: "Intervals (moved)", kind: "Run" },
+      FRI: { what: "Easy run (threshold skipped)", kind: "Run" },
+    },
+    why: "Intervals on dead legs are junk. Swap Wednesday and Thursday so the upper-body day comes first, give the legs another day, then drop Friday to easy so the hard runs don't land back to back.",
   },
   {
     id: "missed",
-    label: "I missed Saturday's long run",
+    label: "I missed Sunday's long run",
     changes: {
-      SAT: { what: "Missed", detail: "–" },
-      SUN: { what: "Easy long run (shortened)", detail: "14 km" },
+      SUN: { what: "Missed", kind: "—" },
+      MON: { what: "Upper body + short easy long run", kind: "Run" },
     },
-    why: "Don't cram it back. Sunday gets a shorter, fully easy long run, and the goal-pace work waits for next week.",
+    why: "Don't cram it back at full length. A shorter, fully easy run on Monday keeps some of the aerobic work, and upper body doesn't touch the legs. If Monday's packed, skip it and move on.",
   },
 ];
 
@@ -72,7 +82,7 @@ export function RaceWeekPlanner({ compact = false }: { compact?: boolean }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setId(s.id)}
-                className={`min-h-11 border px-4 text-[15px] font-medium transition-colors ${
+                className={`min-h-11 border px-4 text-left text-[15px] font-medium transition-colors ${
                   on ? "border-ink bg-ink text-paper" : "border-ink bg-surface text-ink hover:bg-paper"
                 }`}
               >
@@ -85,7 +95,7 @@ export function RaceWeekPlanner({ compact = false }: { compact?: boolean }) {
 
       <div>
         <div className="flex justify-between font-mono text-[12px] uppercase text-muted">
-          <span>{compact ? "Sample week" : "This week"}</span>
+          <span>My week</span>
           <span>Goal pace 4:16 /km</span>
         </div>
         <ol className="mt-2" aria-live="polite">
@@ -104,7 +114,7 @@ export function RaceWeekPlanner({ compact = false }: { compact?: boolean }) {
                   {s.what}
                   {changed && <span className="sr-only"> (changed)</span>}
                 </span>
-                <span className="font-mono text-[13px] text-ink-2">{s.detail}</span>
+                <span className="font-mono text-[13px] text-ink-2">{s.kind}</span>
               </li>
             );
           })}

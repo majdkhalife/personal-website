@@ -19,7 +19,7 @@ export interface Project {
   stack: string[];
   featured?: boolean;
   /** Key of an interactive tool rendered on the project page (see ProjectPage). */
-  tool?: "race-week";
+  tool?: "race-week" | "meals";
   links?: { label: string; href: string }[];
   sections: Section[];
 }
@@ -46,16 +46,16 @@ export const projects: Project[] = [
       {
         heading: "The goal",
         body: [
-          "A half marathon under 90 minutes, which means holding about 4:16 per kilometre for 21.1 km. The week is built around two key sessions: one interval workout and one long run that finishes at goal pace. Everything else is easy running or lifting, placed so my legs are fresh for those two days.",
+          "A half marathon under 90 minutes, which means holding about 4:16 per kilometre for 21.1 km. My week has three key runs (a Sunday long run, Wednesday intervals and a Friday threshold run) with a day between each, plus four lifts alternating upper and lower body around them.",
         ],
       },
       {
         heading: "How I adjust when the week goes sideways",
         bullets: [
-          "Quality moves a day; it never stacks. If intervals get bumped, they go to the next easy day, and whatever was there slides along.",
-          "Heavy leg days stay at least a day away from intervals and the long run.",
-          "A missed long run doesn't get crammed back in. I do a shorter, fully easy one if there's room, and the goal-pace work waits for next week.",
-          "When work runs late, a short easy run or full rest beats a rushed hard session.",
+          "Quality moves a day, but it never stacks. If intervals slide to Thursday, Friday's threshold becomes an easy run.",
+          "Intervals on dead legs are junk. If a lower-body day leaves my legs wrecked, the next upper-body day moves up and the run waits a day.",
+          "A missed long run doesn't get crammed back in at full length. A shorter, easy run keeps some of the work; otherwise I move on.",
+          "When work runs late, rest beats a rushed hard session. Missing one key session costs almost nothing.",
         ],
       },
       {
@@ -137,16 +137,24 @@ export const projects: Project[] = [
     slug: "training-meals",
     title: "Meals for Training Days",
     category: "health",
-    status: "Planned",
+    status: "Live",
+    tool: "meals",
     blurb:
-      "What can I make tonight? Pick what you have and how much time, and get a couple of meals I actually eat after evening runs.",
-    stack: ["React"],
+      "What can I make tonight? Pick what you have, how much time you've got and whether it's before or after a run, and get a couple of meals I actually eat.",
+    stack: ["React", "TypeScript"],
     sections: [
       {
-        heading: "The plan",
+        heading: "Why it's simple",
+        body: [
+          "What I eat is built from a short list of staples: Greek yogurt, chicken breast, ground beef and salmon for protein; oats, rice, pasta, potatoes, sweet potatoes and bread for carbs. Every meal here is one protein plus one carb plus basics I always have, so the question is never \"what's the recipe\" but \"what can I put together with what's left and the time I've got\".",
+        ],
+      },
+      {
+        heading: "How it picks",
         bullets: [
-          "Built around meals I really make after evening runs or between work and class.",
-          "Choose ingredients on hand and the time you have; get two or three options.",
+          "Only meals whose protein and carb you have, that fit your time.",
+          "Before a run, it leans light (yogurt and oats); after a run, carb-heavy plates like rice and pasta bowls come first.",
+          "Fastest options first, three at a time.",
         ],
       },
     ],

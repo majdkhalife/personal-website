@@ -3,10 +3,12 @@ import { useEffect } from "react";
 import { categoryLabels, getProject, projects } from "../data/projects";
 import { StatusTag } from "../components/ProjectCard";
 import { RaceWeekPlanner } from "../tools/RaceWeekPlanner";
+import { MealPicker } from "../tools/MealPicker";
 import { NotFound } from "./NotFound";
 
 const tools = {
   "race-week": RaceWeekPlanner,
+  meals: MealPicker,
 };
 
 export const ProjectPage = () => {
