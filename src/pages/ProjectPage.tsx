@@ -5,12 +5,14 @@ import { StatusTag } from "../components/ProjectCard";
 import { RaceWeekPlanner } from "../tools/RaceWeekPlanner";
 import { MealPicker } from "../tools/MealPicker";
 import { RunLiftPlanner } from "../tools/RunLiftPlanner";
+import { TrainingDashboard } from "../tools/TrainingDashboard";
 import { NotFound } from "./NotFound";
 
 const tools = {
   "race-week": RaceWeekPlanner,
   meals: MealPicker,
   "run-lift": RunLiftPlanner,
+  dashboard: TrainingDashboard,
 };
 
 export const ProjectPage = () => {

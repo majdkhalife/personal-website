@@ -19,7 +19,7 @@ export interface Project {
   stack: string[];
   featured?: boolean;
   /** Key of an interactive tool rendered on the project page (see ProjectPage). */
-  tool?: "race-week" | "meals" | "run-lift";
+  tool?: "race-week" | "meals" | "run-lift" | "dashboard";
   links?: { label: string; href: string }[];
   sections: Section[];
 }
@@ -103,15 +103,26 @@ export const projects: Project[] = [
     slug: "training-dashboard",
     title: "Training Dashboard",
     category: "health",
-    status: "Planned",
-    blurb: "Load, HRV and sleep trends side by side. The public version runs on demo data.",
-    stack: ["React", "Charts"],
+    status: "Live",
+    tool: "dashboard",
+    blurb:
+      "Training load, running volume, resting heart rate, HRV and sleep on one page. Load your own Apple Health export: it's read in your browser and never uploaded.",
+    stack: ["React", "TypeScript", "Web Workers", "SVG"],
     sections: [
       {
-        heading: "The plan",
+        heading: "How it works",
         bullets: [
-          "Weekly training load next to HRV, resting heart rate and sleep, so it's easy to see how hard weeks show up in recovery.",
-          "The public page uses demo data; my own numbers stay private.",
+          "The Apple Health export is a zip with an XML file that can run past a gigabyte. A Web Worker streams it, unzipping and scanning on the fly, so it never has to fit in memory, and keeps only resting heart rate, HRV, VO2 max, sleep stages and workouts.",
+          "Nothing leaves the browser. A compact summary is saved locally so the page loads instantly next time, and \"Forget my data\" clears it.",
+          "Training load is TRIMP: minutes weighted by how far heart rate sits between resting and max, so hard minutes count for more. Resting and max heart rate come from your own data.",
+          "The load ratio compares the last 7 days with the average week of the last 4: a quick read on whether training is ramping up faster than usual.",
+          "Days follow the time zone you pick, which matters if you travel: the export stamps everything in the phone's current time zone.",
+        ],
+      },
+      {
+        heading: "What's next",
+        body: [
+          "A Garmin reader. The data model is source-agnostic, so the Forerunner 570's data (through the Health Coach stack) can drop in without touching the charts. HRV will start a new baseline: Apple reports SDNN and Garmin RMSSD, which aren't comparable.",
         ],
       },
     ],
