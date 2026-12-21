@@ -1,0 +1,254 @@
+// Every project on the site lives here. Add one by adding an entry:
+// it gets a card on the home page and a page at /projects/<slug>.
+
+export type Category = "health" | "robotics" | "ai" | "tools";
+export type Status = "Live" | "Built" | "In progress" | "Planned" | "Case study";
+
+export interface Section {
+  heading: string;
+  body?: string[];
+  bullets?: string[];
+}
+
+export interface Project {
+  slug: string;
+  title: string;
+  category: Category;
+  status: Status;
+  blurb: string;
+  stack: string[];
+  featured?: boolean;
+  /** Key of an interactive tool rendered on the project page (see ProjectPage). */
+  tool?: "race-week";
+  links?: { label: string; href: string }[];
+  sections: Section[];
+}
+
+export const categoryLabels: Record<Category, string> = {
+  health: "Health",
+  robotics: "Robotics",
+  ai: "AI",
+  tools: "Tools",
+};
+
+export const projects: Project[] = [
+  {
+    slug: "race-prep",
+    title: "Running & Race Prep",
+    category: "health",
+    status: "In progress",
+    featured: true,
+    tool: "race-week",
+    blurb:
+      "My half-marathon training week, made interactive. Change what happens (work runs late, a session gets missed) and see how I adjust the rest of the week, using my sub-90 goal as the case study.",
+    stack: ["React", "TypeScript"],
+    sections: [
+      {
+        heading: "The goal",
+        body: [
+          "A half marathon under 90 minutes, which means holding about 4:16 per kilometre for 21.1 km. The week is built around two key sessions: one interval workout and one long run that finishes at goal pace. Everything else is easy running or lifting, placed so my legs are fresh for those two days.",
+        ],
+      },
+      {
+        heading: "How I adjust when the week goes sideways",
+        bullets: [
+          "Quality moves a day; it never stacks. If intervals get bumped, they go to the next easy day, and whatever was there slides along.",
+          "Heavy leg days stay at least a day away from intervals and the long run.",
+          "A missed long run doesn't get crammed back in. I do a shorter, fully easy one if there's room, and the goal-pace work waits for next week.",
+          "When work runs late, a short easy run or full rest beats a rushed hard session.",
+        ],
+      },
+      {
+        heading: "What's next",
+        body: [
+          "Pulling my real weeks from Garmin through the Health Coach stack, so the planner starts from what I actually did instead of a sample week.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "health-coach",
+    title: "Health Coach (MCP)",
+    category: "health",
+    status: "Built",
+    blurb:
+      "Self-hosted servers that let Claude read my Garmin and intervals.icu data, so I can ask about training and recovery and get answers from my real numbers.",
+    stack: ["Docker", "Python", "MCP", "Garmin Connect", "intervals.icu"],
+    sections: [
+      {
+        heading: "What it does",
+        body: [
+          "I ask Claude things like \"am I ready for intervals today?\" or \"did heavy leg days hurt my next-day runs?\" and it answers from my own data: training load, HRV, sleep, Training Readiness and race predictions. There's no API key and no per-question cost; Claude does the reasoning and my servers only provide the data.",
+        ],
+      },
+      {
+        heading: "How it's built",
+        bullets: [
+          "Two Model Context Protocol (MCP) servers in Docker Compose: one for intervals.icu (training load, fitness and fatigue, wellness, activities) and one for Garmin Connect (readiness, Body Battery, HRV status, sleep stages, VO2 max).",
+          "Garmin syncs to intervals.icu through its official integration, so most analysis doesn't depend on the unofficial Garmin API.",
+          "Both servers are published on 127.0.0.1 only; the Garmin server also requires a bearer token. Secrets stay in a git-ignored .env and Garmin keeps only login tokens, in a Docker volume.",
+          "Images are built from pinned commits with the projects' own lockfiles, and run as a non-root user.",
+          "A Claude Project holds my goals and tells Claude which tool to use for what, so every chat starts with that context.",
+        ],
+      },
+      {
+        heading: "What's next",
+        body: [
+          "Exposing it behind a Cloudflare Tunnel with a login, so I can ask from my phone too.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "training-dashboard",
+    title: "Training Dashboard",
+    category: "health",
+    status: "Planned",
+    blurb: "Load, HRV and sleep trends side by side. The public version runs on demo data.",
+    stack: ["React", "Charts"],
+    sections: [
+      {
+        heading: "The plan",
+        bullets: [
+          "Weekly training load next to HRV, resting heart rate and sleep, so it's easy to see how hard weeks show up in recovery.",
+          "The public page uses demo data; my own numbers stay private.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "run-lift-planner",
+    title: "Run + Lift Planner",
+    category: "health",
+    status: "Planned",
+    blurb: "Builds a week that keeps hard runs and heavy leg days from landing on top of each other.",
+    stack: ["TypeScript"],
+    sections: [
+      {
+        heading: "The plan",
+        bullets: [
+          "Pick how many runs and lifts you want and which days are busy.",
+          "It places intervals, the long run and heavy lower-body days so they don't collide, and explains each choice.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "training-meals",
+    title: "Meals for Training Days",
+    category: "health",
+    status: "Planned",
+    blurb:
+      "What can I make tonight? Pick what you have and how much time, and get a couple of meals I actually eat after evening runs.",
+    stack: ["React"],
+    sections: [
+      {
+        heading: "The plan",
+        bullets: [
+          "Built around meals I really make after evening runs or between work and class.",
+          "Choose ingredients on hand and the time you have; get two or three options.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "drone-hotspot-detection",
+    title: "Hotspot Detection for Drones",
+    category: "robotics",
+    status: "Case study",
+    blurb:
+      "Real-time heat-anomaly detection for wildfire monitoring, fusing thermal and RGB imagery with a YOLO11 pipeline.",
+    stack: ["Python", "OpenCV", "YOLO11", "PyTorch"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "A real-time hotspot detection system for UAVs that combines thermal and RGB imagery with deep learning. It's designed for wildfire monitoring: robust preprocessing feeds a YOLO11-based vision pipeline that detects heat anomalies in flight.",
+        ],
+      },
+      { heading: "Work involved", bullets: ["Image preprocessing for thermal and RGB inputs", "Dataset annotation", "Training and tuning the YOLO11 detector"] },
+    ],
+  },
+  {
+    slug: "multi-drone-feature-matching",
+    title: "Multi-Drone Feature Matching",
+    category: "robotics",
+    status: "Case study",
+    blurb: "SuperPoint and SuperGlue matching across drones and viewpoints for object re-identification.",
+    stack: ["Python", "OpenCV", "SuperPoint", "SuperGlue"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "A scalable feature-matching pipeline that uses SuperPoint and SuperGlue for robust keypoint detection across multiple drones and viewpoints, enabling object re-identification in dynamic aerial scenes.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "lane-detection",
+    title: "Real-Time Lane Detection",
+    category: "robotics",
+    status: "Case study",
+    blurb: "Classical-vision lane detection with Canny edges and Hough transforms, tuned for low latency.",
+    stack: ["C++", "OpenCV"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "A real-time lane detection system built with classical techniques (Canny edge detection and the Hough transform) for autonomous driving simulations, with a focus on performance and low-latency detection.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "alfworld-occupant-inference",
+    title: "LLM Occupant Inference",
+    category: "ai",
+    status: "Case study",
+    blurb: "A DSPy agent that explores ALFWorld homes and infers who lives there from the objects it finds.",
+    stack: ["Python", "DSPy", "LLMs"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "An agent built with DSPy and large language models that explores virtual homes in ALFWorld and infers occupant roles from the objects present. Chain-of-thought reasoning and memory buffers help it generalize to new environments, zero-shot.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ai-vs-real",
+    title: "AI vs Real Imagery",
+    category: "ai",
+    status: "Case study",
+    blurb: "Structural, frequency and contour analysis to tell generated images from real ones.",
+    stack: ["Python", "OpenCV", "Fourier analysis"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "A comparative analysis of AI-generated and real images using structural, frequency-domain and contour-based techniques, with interpretable pipelines for spotting subtle generative artifacts.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kiwi",
+    title: "Kiwi",
+    category: "tools",
+    status: "Case study",
+    blurb: "A Chrome extension that highlights allergens on grocery product pages, filtered to your own profile.",
+    stack: ["JavaScript", "React", "Chrome APIs"],
+    sections: [
+      {
+        heading: "Overview",
+        body: [
+          "A personalized Chrome extension that finds and highlights allergens on grocery product pages, using live page scraping and user-specific filters, to make shopping easier for people with dietary restrictions.",
+        ],
+      },
+    ],
+  },
+];
+
+export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
