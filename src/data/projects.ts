@@ -19,7 +19,7 @@ export interface Project {
   stack: string[];
   featured?: boolean;
   /** Key of an interactive tool rendered on the project page (see ProjectPage). */
-  tool?: "race-week" | "meals";
+  tool?: "race-week" | "meals" | "run-lift";
   links?: { label: string; href: string }[];
   sections: Section[];
 }
@@ -120,15 +120,27 @@ export const projects: Project[] = [
     slug: "run-lift-planner",
     title: "Run + Lift Planner",
     category: "health",
-    status: "Planned",
-    blurb: "Builds a week that keeps hard runs and heavy leg days from landing on top of each other.",
-    stack: ["TypeScript"],
+    status: "Live",
+    tool: "run-lift",
+    blurb:
+      "Tell it your long-run day, your hard runs, how many lifts you want and which days are busy. It lays out a week where hard runs and leg days don't collide, and says why each day is where it is.",
+    stack: ["React", "TypeScript"],
     sections: [
       {
-        heading: "The plan",
+        heading: "The rules it follows",
         bullets: [
-          "Pick how many runs and lifts you want and which days are busy.",
-          "It places intervals, the long run and heavy lower-body days so they don't collide, and explains each choice.",
+          "The long run goes on your day, or the closest free day if that one's busy.",
+          "Intervals and threshold go as far from the other hard runs as possible, with at least a day between them.",
+          "Lower-body days are never back to back, and never the day right after the long run.",
+          "Upper-body days fill the gaps, because they leave the legs alone.",
+          "Easy runs take the free days that remain, and double up with an upper-body day when the week is full.",
+          "If something doesn't fit, it says so instead of quietly breaking a rule.",
+        ],
+      },
+      {
+        heading: "Where the rules come from",
+        body: [
+          "They're the rules behind my own week: long run Sunday, intervals Wednesday, threshold Friday, upper body Monday and Thursday, lower body Tuesday and Saturday. With the default settings, the planner rebuilds exactly that week.",
         ],
       },
     ],

@@ -4,11 +4,13 @@ import { categoryLabels, getProject, projects } from "../data/projects";
 import { StatusTag } from "../components/ProjectCard";
 import { RaceWeekPlanner } from "../tools/RaceWeekPlanner";
 import { MealPicker } from "../tools/MealPicker";
+import { RunLiftPlanner } from "../tools/RunLiftPlanner";
 import { NotFound } from "./NotFound";
 
 const tools = {
   "race-week": RaceWeekPlanner,
   meals: MealPicker,
+  "run-lift": RunLiftPlanner,
 };
 
 export const ProjectPage = () => {
