@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { initialData, parseQuick, toGrams, parseBackup, defaultPortion, microTotal, total, copyPrevious } from "../src/tools/fuelData.ts";
+import { parseNutritionLabel } from "../src/tools/fuelLabel.ts";
+const db=initialData();
+const rows=parseQuick("180g chicken, 300g potatoes, 2 eggs, 2 slices of bread",db.foods);
+assert.deepEqual(rows.map(x=>toGrams(x.food,x.portion)),[180,300,100,80]);
+assert.equal(parseQuick("rice 80g",db.foods)[0].food.name,"Rice (dry)");
+assert.equal(parseQuick("2 mystery",db.foods)[0].food,null);
+assert.equal(parseQuick("0g chicken",db.foods)[0].food,null);
+const entry={...rows[0].food,g:180,meal:"Lunch",entry:"test"};
+db.days["2026-12-30"]=[entry];assert.equal(copyPrevious(db,"2026-12-31","Lunch")[0].g,180);
+assert.equal(defaultPortion(db,rows[0].food).amount,180);assert.equal(total([entry]).k,216);
+assert.equal(microTotal([entry],"fiber").known,1);assert.equal(microTotal([entry],"calcium").known,0);
+const old={...db,foods:db.foods.map(({micro,serving,...f})=>f),last:undefined,training:undefined};
+const migrated=parseBackup(JSON.stringify(old));assert.equal(migrated.days["2026-12-30"][0].g,180);assert.equal(migrated.foods[4].serving.grams,50);
+const scan=parseNutritionLabel("Nutrition Facts\nServing size 55 g\nCalories 210\nTotal Fat 4 g\nTotal Carbohydrate 37 g\nDietary Fiber 5 g\nProtein 9 g\nSodium 100 mg\nCalcium 40 mg\nIron 2 mg\nVitamin D 2 mcg");
+assert.equal(scan.values.k,"210");assert.equal(scan.values.fiber,"5");assert.equal(scan.values.vitaminD,"2");assert.equal(scan.servingGrams,"55");
+console.log("Fuel data tests passed");
