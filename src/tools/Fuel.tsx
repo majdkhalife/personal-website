@@ -29,6 +29,8 @@ function FoodForm({food,onSave,onCancel}:{food?:Food;onSave:(f:Food)=>void;onCan
   const [servingName,setServingName]=useState(food?.serving?.label??"serving");
   const [servingGrams,setServingGrams]=useState(food?.serving?String(food.serving.grams):"");
   const [values,setValues]=useState<LabelValues>(()=>food?Object.fromEntries([...nutrients.map(k=>[k,String(food[k])]),...Object.entries(food.micro??{}).map(([k,v])=>[k,String(v)])]):{});
+  const formRef=useRef<HTMLFormElement>(null);
+  useEffect(()=>{formRef.current?.scrollIntoView({block:"nearest",behavior:"auto"});},[]);
   const [busy,setBusy]=useState(false);const [status,setStatus]=useState("");const [ocr,setOcr]=useState("");const [review,setReview]=useState(false);
   const editValue=(key:Nutrient|MicroKey,v:string)=>setValues(old=>({...old,[key]:v}));
   const applyText=(text:string)=>{const result=parseNutritionLabel(text);setValues(result.values);setBasis(result.basis);if(result.servingGrams)setServingGrams(result.servingGrams);setReview(false);setStatus("Review the detected amounts and choose the correct column and basis before saving.");};
@@ -41,16 +43,16 @@ function FoodForm({food,onSave,onCancel}:{food?:Food;onSave:(f:Food)=>void;onCan
     const macros=Object.fromEntries(nutrients.map(k=>[k,Number(values[k])*factor])) as Macros;
     onSave({id:food?.id??uid(),name:name.trim(),...macros,micro:m,...(g>0?{serving:{label:servingName.trim()||"serving",grams:g}}:{})});
   }
-  return <form className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4" onSubmit={save}>
+  return <form ref={formRef} className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4" onSubmit={save}>
     <div className="col-span-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-display text-lg font-semibold">{food?"Edit food":"New food"}</h3><label className={button+" cursor-pointer"}><Camera size={17}/> {busy?"Reading…":"Scan label"}<input type="file" accept="image/*" capture="environment" disabled={busy} className="sr-only" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void scan(f);}}/></label></div>
     {status&&<p className="col-span-2 text-sm text-muted" role="status">{status}</p>}
-    <details className="col-span-2" open={ocr?undefined:false}><summary className="cursor-pointer text-sm">Paste / review label text</summary><textarea aria-label="Nutrition label text" value={ocr} onChange={e=>setOcr(e.target.value)} rows={5} className={field+" mt-2 py-2"} placeholder="Calories 160\nProtein 24 g\n..."/><button className={button+" mt-2"} type="button" disabled={!ocr.trim()||busy} onClick={()=>applyText(ocr)}>Read label text</button></details>
+    <details className="col-span-2"><summary className="cursor-pointer text-sm">Paste / review label text</summary><textarea aria-label="Nutrition label text" value={ocr} onChange={e=>setOcr(e.target.value)} rows={5} className={field+" mt-2 py-2"} placeholder="Calories 160\nProtein 24 g\n..."/><button className={button+" mt-2"} type="button" disabled={!ocr.trim()||busy} onClick={()=>applyText(ocr)}>Read label text</button></details>
     <label className="col-span-2 text-sm">Food name<input required maxLength={200} value={name} className={field} onChange={e=>setName(e.target.value)}/></label>
     <label className="col-span-2 text-sm">Nutrition amounts shown on label<select className={field} value={basis} onChange={e=>setBasis(e.target.value as typeof basis)}><option value="100g">Per 100 g</option><option value="serving">Per serving</option></select></label>
     <label className="text-sm">Serving unit (optional)<input className={field} value={servingName} onChange={e=>setServingName(e.target.value)} placeholder="slice, container, egg"/></label>
     <label className="text-sm">Grams per serving <input type="number" min="0.1" step="any" required={basis==="serving"} className={field} value={servingGrams} onChange={e=>setServingGrams(e.target.value)} placeholder="e.g. 50"/></label>
     {nutrients.map((k,i)=><label className="text-sm" key={k}>{labels[i]} ({units[i]})<input className={field} required value={values[k]??""} onChange={e=>editValue(k,e.target.value)} type="number" min="0" step="any"/></label>)}
-    <details className="col-span-2" open={microKeys.some(k=>values[k]!==undefined)?undefined:false}><summary className="cursor-pointer text-sm font-medium">Fiber & micronutrients (optional)</summary><div className="mt-3 grid grid-cols-2 gap-3">{microKeys.map(k=><label className="text-sm" key={k}>{microInfo[k].label} ({microInfo[k].unit})<input className={field} value={values[k]??""} placeholder="Unknown" onChange={e=>editValue(k,e.target.value)} type="number" min="0" step="any"/></label>)}</div></details>
+    <details className="col-span-2"><summary className="cursor-pointer text-sm font-medium">Fiber & micronutrients (optional)</summary><div className="mt-3 grid grid-cols-2 gap-3">{microKeys.map(k=><label className="text-sm" key={k}>{microInfo[k].label} ({microInfo[k].unit})<input className={field} value={values[k]??""} placeholder="Unknown" onChange={e=>editValue(k,e.target.value)} type="number" min="0" step="any"/></label>)}</div></details>
     {ocr&&<label className="col-span-2 flex items-start gap-2 text-sm"><input type="checkbox" checked={review} onChange={e=>setReview(e.target.checked)} required/> I verified the values, units, serving weight and label column.</label>}
     <button className={primary} disabled={busy||(!!ocr&&!review)}>Save food</button><button type="button" className={button} onClick={onCancel}>Cancel</button>
     <p className="col-span-2 text-xs text-muted">Photo processing runs locally. Scan English labels or paste text; check all values against packaging. Serving weights must be in grams.</p>
