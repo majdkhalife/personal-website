@@ -38,6 +38,8 @@ jobs:
         run: |
           echo 'majdkhalife.com' > dist/CNAME
           cp dist/index.html dist/404.html
+          mkdir -p dist/fuel
+          cp dist/index.html dist/fuel/index.html
           touch dist/.nojekyll
 
       - name: Show dist contents
