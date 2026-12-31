@@ -8,6 +8,7 @@ export const GITHUB = "https://github.com/majdkhalife";
 const nav = [
   { label: "Projects", to: "/#projects" },
   { label: "Health", to: "/#health" },
+  { label: "Fuel", to: "/fuel" },
   { label: "About", to: "/#about" },
   { label: "Contact", to: "/#contact" },
 ];
