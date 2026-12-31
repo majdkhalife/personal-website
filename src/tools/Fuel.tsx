@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2, Search, Lock, Download, Upload } from "lucide-react";
 import { initialData, localDate, meals, nutrients, parseBackup, shiftDate, STORAGE_KEY, total, uid, type Food, type FuelData, type Macros, type Meal } from "./fuelData";
 
@@ -13,8 +13,15 @@ function load(): { data: FuelData; warning: string } {
   catch { return { data: initialData(), warning: "Could not read existing diary. Import a backup before replacing it." }; }
   return {data: initialData(), warning: ""};
 }
+function GramField({ children }: { children: ReactNode }) {
+  return <div className="relative w-24 shrink-0">
+    {children}
+    <span aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sm font-medium text-muted">g</span>
+  </div>;
+}
+const gramInput = field + " !pr-7 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 function Amount({ initial, onCommit, label }: { initial: number; onCommit: (n: number) => void; label: string }) {
-  return <input aria-label={label} className={field + " !w-20"} type="number" min="0.1" step="any" defaultValue={initial} key={initial} onBlur={e => {const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) onCommit(n); else e.target.value = String(initial);}} onKeyDown={e => { if(e.key === "Enter") e.currentTarget.blur(); }}/>;
+  return <GramField><input aria-label={label} className={gramInput} inputMode="decimal" type="number" min="0.1" step="any" defaultValue={initial} key={initial} onBlur={e => {const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) onCommit(n); else e.target.value = String(initial);}} onKeyDown={e => { if(e.key === "Enter") e.currentTarget.blur(); }}/></GramField>;
 }
 export function Fuel() {
   const [initial] = useState(load);
@@ -23,6 +30,7 @@ export function Fuel() {
   const [date,setDate] = useState(localDate);
   const [meal,setMeal] = useState<Meal>("Breakfast");
   const [search,setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [tab,setTab] = useState<"All foods"|"Frequent"|"Saved meals">("All foods");
   const [grams,setGrams] = useState<Record<string,string>>({});
   const [notice,setNotice] = useState("");
@@ -47,6 +55,12 @@ export function Fuel() {
     update({...db,counts,days:{...db.days,[date]:[...entries,...next]}});
     setNotice(next.length===1?next[0].name+" logged to "+meal:"Meal logged to "+meal);
   }
+  function selectMeal(next: Meal) {
+    setMeal(next);
+    setTab("All foods");
+    searchRef.current?.focus({ preventScroll: true });
+    searchRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }
   function edit(id: string,g: number) { update({...db,days:{...db.days,[date]:entries.map(x=>x.entry===id?{...x,g}:x)}}); }
   function remove(id: string) { update({...db,days:{...db.days,[date]:entries.filter(x=>x.entry!==id)}});setNotice("Entry removed"); }
   function saveFood(e: FormEvent<HTMLFormElement>) {
@@ -69,11 +83,11 @@ export function Fuel() {
     <p role="status" className="sr-only">{notice}</p>
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_1fr]">
       <section className="min-w-0 border border-line bg-surface p-4 sm:p-6">
-        <h2 className="mb-4 font-display text-2xl font-semibold">Quick add</h2>
-        <div className="flex flex-wrap gap-2"><label className="relative min-w-36 flex-1"><Search size={17} className="absolute left-3 top-3.5 text-muted"/><input aria-label="Search foods" className={field+" !pl-10"} placeholder="Search foods…" value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label="Meal" value={meal} onChange={e=>setMeal(e.target.value as Meal)} className={field+" !w-auto"}>{meals.map(m=><option key={m}>{m}</option>)}</select></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-2xl font-semibold">Quick add</h2><span className="text-sm font-medium text-accent">Adding to {meal}</span></div>
+        <div className="flex flex-wrap gap-2"><label className="relative min-w-36 flex-1"><Search size={17} className="absolute left-3 top-3.5 text-muted"/><input ref={searchRef} aria-label="Search foods" className={field+" !pl-10"} placeholder="Search foods…" value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label="Meal" value={meal} onChange={e=>setMeal(e.target.value as Meal)} className={field+" !w-auto"}>{meals.map(m=><option key={m}>{m}</option>)}</select></div>
         <div className="my-4 flex flex-wrap gap-2" role="group" aria-label="Food filter">{(["All foods","Frequent","Saved meals"] as const).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)} className={button+(tab===t?" !border-ink !bg-ink !text-paper":"")}>{t}</button>)}</div>
         <div className="max-h-[480px] overflow-y-auto">
-          {tab==="Saved meals" ? (db.recipes.filter(r=>r.name.toLowerCase().includes(search.toLowerCase())).map(r=><div key={r.id} className="flex items-center gap-2 border-b border-line py-3"><div className="min-w-0 flex-1"><p className="font-medium break-words">{r.name}</p><p className="text-sm text-muted">{round(total(r.items).k)} kcal · {r.items.length} foods</p></div><button className={primary} onClick={()=>add(r.items.map(x=>({food:x,g:x.g})))}>Log meal</button><button aria-label={"Delete saved meal "+r.name} className={button} onClick={()=>update({...db,recipes:db.recipes.filter(x=>x.id!==r.id)})}><Trash2 size={16}/></button></div>)) : foods.map(f=><div key={f.id} className="flex items-center gap-2 border-b border-line py-3"><div className="min-w-0 flex-1"><p className="font-medium break-words">{f.name}</p><p className="text-xs text-muted">{f.k} kcal · P {f.p} / C {f.c} / F {f.f} per 100g</p></div><input className={field+" !w-20"} aria-label={f.name+" grams"} type="number" min="0.1" step="any" value={grams[f.id]??"100"} onChange={e=>setGrams({...grams,[f.id]:e.target.value})}/><button aria-label={"Log "+f.name} className={primary} disabled={!(Number(grams[f.id]??100)>0)} onClick={()=>add([{food:f,g:Number(grams[f.id]??100)}])}><Plus size={20}/></button></div>)}
+          {tab==="Saved meals" ? (db.recipes.filter(r=>r.name.toLowerCase().includes(search.toLowerCase())).map(r=><div key={r.id} className="flex items-center gap-2 border-b border-line py-3"><div className="min-w-0 flex-1"><p className="font-medium break-words">{r.name}</p><p className="text-sm text-muted">{round(total(r.items).k)} kcal · {r.items.length} foods</p></div><button className={primary} onClick={()=>add(r.items.map(x=>({food:x,g:x.g})))}>Log meal</button><button aria-label={"Delete saved meal "+r.name} className={button} onClick={()=>update({...db,recipes:db.recipes.filter(x=>x.id!==r.id)})}><Trash2 size={16}/></button></div>)) : foods.map(f=><div key={f.id} className="flex items-center gap-2 border-b border-line py-3"><div className="min-w-0 flex-1"><p className="font-medium break-words">{f.name}</p><p className="text-xs text-muted">{f.k} kcal · P {f.p} / C {f.c} / F {f.f} per 100g</p></div><GramField><input className={gramInput} inputMode="decimal" aria-label={f.name+" grams"} type="number" min="0.1" step="any" value={grams[f.id]??"100"} onChange={e=>setGrams({...grams,[f.id]:e.target.value})}/></GramField><button aria-label={"Log "+f.name} className={primary} disabled={!(Number(grams[f.id]??100)>0)} onClick={()=>add([{food:f,g:Number(grams[f.id]??100)}])}><Plus size={20}/></button></div>)}
           {tab==="Saved meals"&&!db.recipes.some(r=>r.name.toLowerCase().includes(search.toLowerCase()))&&<p className="py-6 text-muted">No saved meals match. Save one from your diary.</p>}
           {tab!=="Saved meals"&&!foods.length&&<p className="py-6 text-muted">No matching foods.</p>}
         </div>
@@ -82,7 +96,7 @@ export function Fuel() {
       </section>
       <section className="min-w-0 border border-line bg-surface p-4 sm:p-6">
         <h2 className="font-display text-2xl font-semibold">Food diary</h2>
-        {meals.map(m=>{const group=entries.filter(x=>x.meal===m);return <section key={m} className="mt-5 border-t border-line pt-3"><div className="flex items-center justify-between"><h3 className="font-display text-lg font-semibold">{m}</h3><span className="font-mono text-sm text-muted">{round(total(group).k)} kcal</span></div>{group.length?group.map(x=><div key={x.entry} className="flex items-center gap-2 py-2"><div className="min-w-0 flex-1"><p className="font-medium break-words">{x.name}</p><p className="text-xs text-muted">{round(x.k*x.g/100)} kcal · P {round(x.p*x.g/100)} / C {round(x.c*x.g/100)} / F {round(x.f*x.g/100)}</p></div><Amount initial={x.g} label={x.name+" logged grams"} onCommit={g=>edit(x.entry,g)}/><button className={button} aria-label={"Remove "+x.name} onClick={()=>remove(x.entry)}><Trash2 size={16}/></button></div>):<p className="py-3 text-sm text-muted">Nothing logged yet.</p>}{!!group.length&&<button className={button+" mt-2"} onClick={()=>{setSavingMeal(m);setMealName(m);}}>Save as meal</button>}{savingMeal===m&&<form className="mt-2 flex gap-2" onSubmit={e=>{e.preventDefault();if(!mealName.trim())return;update({...db,recipes:[...db.recipes,{id:uid(),name:mealName.trim(),items:group}]});setSavingMeal(null);}}><input className={field} aria-label="Saved meal name" required maxLength={200} value={mealName} onChange={e=>setMealName(e.target.value)}/><button className={primary}>Save</button><button type="button" className={button} onClick={()=>setSavingMeal(null)}>Cancel</button></form>}</section>;})}
+        {meals.map(m=>{const group=entries.filter(x=>x.meal===m);return <section key={m} className="mt-5 border-t border-line pt-3"><h3><button type="button" aria-label={"Add food to "+m} aria-pressed={meal===m} onClick={()=>selectMeal(m)} className={"flex min-h-11 w-full items-center justify-between gap-2 border px-3 py-2 text-left transition-colors "+(meal===m?"border-accent bg-paper text-accent":"border-transparent hover:border-line-strong hover:bg-paper")}><span className="font-display text-lg font-semibold">{m}</span><span className="flex items-center gap-2"><span className="font-mono text-sm text-muted">{round(total(group).k)} kcal</span><span className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap"><Plus size={17}/><span className="hidden sm:inline">Add food</span></span></span></button></h3>{group.length?group.map(x=><div key={x.entry} className="flex items-center gap-2 py-2"><div className="min-w-0 flex-1"><p className="font-medium break-words">{x.name}</p><p className="text-xs text-muted">{round(x.k*x.g/100)} kcal · P {round(x.p*x.g/100)} / C {round(x.c*x.g/100)} / F {round(x.f*x.g/100)}</p></div><Amount initial={x.g} label={x.name+" logged grams"} onCommit={g=>edit(x.entry,g)}/><button className={button} aria-label={"Remove "+x.name} onClick={()=>remove(x.entry)}><Trash2 size={16}/></button></div>):<p className="py-3 text-sm text-muted">Nothing logged yet.</p>}{!!group.length&&<button className={button+" mt-2"} onClick={()=>{setSavingMeal(m);setMealName(m);}}>Save as meal</button>}{savingMeal===m&&<form className="mt-2 flex gap-2" onSubmit={e=>{e.preventDefault();if(!mealName.trim())return;update({...db,recipes:[...db.recipes,{id:uid(),name:mealName.trim(),items:group}]});setSavingMeal(null);}}><input className={field} aria-label="Saved meal name" required maxLength={200} value={mealName} onChange={e=>setMealName(e.target.value)}/><button className={primary}>Save</button><button type="button" className={button} onClick={()=>setSavingMeal(null)}>Cancel</button></form>}</section>;})}
       </section>
     </div>
     <div className="my-5 grid gap-5 md:grid-cols-2">
